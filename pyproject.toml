@@ -53,3 +53,10 @@ omit = [
 
 [tool.coverage.report]
 show_missing = true
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"release_service_utils" = "utils/rsutils"}

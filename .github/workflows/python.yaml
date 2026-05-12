@@ -22,6 +22,8 @@ jobs:
           sudo apt-get install -y libkrb5-dev
       - name: Check out repo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+        with:
+          fetch-depth: 0
       - name: Black Lint
         uses: psf/black@9fd9ea2835973981e3f5dc5b8eb76f2ded46aa61  # stable
       - name: Setup python environment for flake8 check
@@ -36,6 +38,27 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           uv sync --dev
           uv run pytest --cov=. --cov-report=xml:coverage.xml
+      - name: docstring test
+        run: |
+          # Get list of changed python files
+          pip install ruff
+          FILES=$(git diff --name-only --diff-filter=ACMRT origin/${{ github.base_ref }} \
+                  ${{ github.sha }} | tr '\n' ' ')
+          if [ -z "$FILES" ]; then
+            echo "No Python files changed."
+          else
+            PYFILES=""
+            for _file in ${FILES}; do
+              echo "Checking file : $_file"
+              if [[ $(file --mime-type "$_file" | cut -d" " -f 2) == "text/x-script.python" ]]; then
+                PYFILES="$PYFILES $_file "
+              else
+                echo "Skipping non-python file: $_file"
+              fi
+            done
+            echo "Running ruff on: $PYFILES"
+            ruff check --select D ${PYFILES}
+          fi
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@57e3a136b779b570ffcdbf80b3bdc90e7fab3de2  # v6
         with:
